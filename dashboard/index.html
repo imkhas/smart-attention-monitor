@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attention Monitor Dashboard</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header>
+    <h1>Smart Attention Monitor</h1>
+    <span id="connection-badge" class="badge badge--offline">Offline</span>
+  </header>
+
+  <main>
+    <section class="status-card" id="status-card">
+      <div class="status-icon" id="status-icon">👁</div>
+      <p class="status-label" id="status-label">--</p>
+      <p class="status-time"  id="status-time">Waiting for data…</p>
+    </section>
+
+    <section class="stats-grid">
+      <div class="stat-box">
+        <span class="stat-value" id="focused-pct">0%</span>
+        <span class="stat-name focused">Focused</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-value" id="distracted-pct">0%</span>
+        <span class="stat-name distracted">Distracted</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-value" id="absent-pct">0%</span>
+        <span class="stat-name absent">Absent</span>
+      </div>
+    </section>
+
+    <section class="log-section">
+      <h2>Activity Log</h2>
+      <ul id="log-list"></ul>
+    </section>
+  </main>
+
+  <script src="js/dashboard.js"></script>
+</body>
+</html>

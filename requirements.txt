@@ -1,0 +1,7 @@
+opencv-python
+mediapipe
+numpy
+flask
+firebase-admin
+python-dotenv
+pytest

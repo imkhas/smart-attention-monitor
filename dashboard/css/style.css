@@ -1,0 +1,97 @@
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: system-ui, sans-serif;
+  background: #0f1117;
+  color: #e2e8f0;
+  min-height: 100vh;
+  padding: 24px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+header h1 { font-size: 1.4rem; font-weight: 600; }
+
+.badge {
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+.badge--online  { background: #14532d; color: #4ade80; }
+.badge--offline { background: #3f3f46; color: #a1a1aa; }
+
+/* ── Status card ── */
+.status-card {
+  background: #1e2130;
+  border: 2px solid #2d3148;
+  border-radius: 16px;
+  padding: 40px 24px;
+  text-align: center;
+  margin-bottom: 24px;
+  transition: border-color .4s;
+}
+.status-card.focused    { border-color: #22c55e; }
+.status-card.distracted { border-color: #f59e0b; }
+.status-card.absent     { border-color: #ef4444; }
+
+.status-icon  { font-size: 3rem; margin-bottom: 12px; }
+.status-label {
+  font-size: 2rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  margin-bottom: 8px;
+}
+.status-label.focused    { color: #22c55e; }
+.status-label.distracted { color: #f59e0b; }
+.status-label.absent     { color: #ef4444; }
+.status-time { font-size: 0.8rem; color: #6b7280; }
+
+/* ── Stats grid ── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.stat-box {
+  background: #1e2130;
+  border: 1px solid #2d3148;
+  border-radius: 12px;
+  padding: 20px 16px;
+  text-align: center;
+}
+.stat-value { display: block; font-size: 1.8rem; font-weight: 700; margin-bottom: 4px; }
+.stat-name  { font-size: 0.75rem; text-transform: uppercase; letter-spacing: .06em; }
+.stat-name.focused    { color: #22c55e; }
+.stat-name.distracted { color: #f59e0b; }
+.stat-name.absent     { color: #ef4444; }
+
+/* ── Activity log ── */
+.log-section h2 { font-size: 0.95rem; color: #6b7280; margin-bottom: 12px; }
+#log-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+#log-list li {
+  background: #1e2130;
+  border-left: 3px solid transparent;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  display: flex;
+  justify-content: space-between;
+}
+#log-list li.focused    { border-color: #22c55e; }
+#log-list li.distracted { border-color: #f59e0b; }
+#log-list li.absent     { border-color: #ef4444; }
