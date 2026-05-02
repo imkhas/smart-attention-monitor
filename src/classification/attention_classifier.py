@@ -1,6 +1,10 @@
 """
 Rule-based attention state classifier with sliding-window smoothing.
 Outputs one of: "focused" | "distracted" | "absent"
+
+Gaze is now a normalised score in [-1, +1] (from face_detector._gaze_score):
+  0   = looking straight at camera
+  ±1  = fully turned / looking far away
 """
 from collections import deque
 from config.settings import (
@@ -29,17 +33,21 @@ class AttentionClassifier:
             self._absent_count += 1
             if self._absent_count >= FACE_ABSENT_FRAMES:
                 return "absent"
-            # Avoid flickering on a single missed detection
             return self._history[-1] if self._history else "absent"
 
         self._absent_count = 0
-        avg_ear   = (face.left_ear + face.right_ear) / 2
-        gaze_dist = (face.gaze_offset[0] ** 2 + face.gaze_offset[1] ** 2) ** 0.5
+        avg_ear = (face.left_ear + face.right_ear) / 2
+
+        # gaze_offset is now normalised [-1, +1] — use magnitude
+        gaze_magnitude = (face.gaze_offset[0] ** 2 + face.gaze_offset[1] ** 2) ** 0.5
 
         if avg_ear < EYE_CLOSED_THRESHOLD:
             return "distracted"
-        if gaze_dist > GAZE_DEVIATION_MAX:
+
+        # GAZE_DEVIATION_MAX is now a normalised threshold (0.0–1.0)
+        if gaze_magnitude > GAZE_DEVIATION_MAX:
             return "distracted"
+
         return "focused"
 
     # ── majority vote over recent window ────────────────────────────

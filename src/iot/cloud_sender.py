@@ -1,12 +1,17 @@
 """
-IoT communication layer.
-Sends JSON payload to Firebase Realtime Database and/or ThingSpeak.
+IoT communication layer — Optimization #5: Async cloud sending.
+
+All network I/O happens in a background thread via a queue.
+The main loop never blocks waiting for HTTP responses.
+
 Payload format: { "status": "focused", "timestamp": "...", "session": "abc12345" }
 """
 import json
 import time
 import uuid
+import queue
 import logging
+import threading
 import requests
 from datetime import datetime, timezone
 from config.settings import (
@@ -43,10 +48,11 @@ class FirebaseSender:
         if not self._ok:
             return
         try:
-            ref = self._db.reference(f"sessions/{SESSION_ID}/latest")
-            ref.set({"status": status, "timestamp": _timestamp()})
+            self._db.reference(f"sessions/{SESSION_ID}/latest").set(
+                {"status": status, "timestamp": _timestamp()}
+            )
         except Exception as e:
-            logger.error(f"Firebase send error: {e}")
+            logger.error(f"Firebase error: {e}")
 
 
 # ── ThingSpeak sender ───────────────────────────────────────────────
@@ -64,26 +70,47 @@ class ThingSpeakSender:
                 timeout=3,
             )
         except Exception as e:
-            logger.error(f"ThingSpeak send error: {e}")
+            logger.error(f"ThingSpeak error: {e}")
 
 
-# ── Unified sender ──────────────────────────────────────────────────
+# ── Async wrapper ───────────────────────────────────────────────────
 class CloudSender:
-    """Tries Firebase, then ThingSpeak. Rate-limits sends by status change."""
+    """
+    Puts status updates onto a queue; a daemon thread drains it.
+    The main video loop is NEVER blocked by network I/O.
+    """
 
     def __init__(self):
-        self._fb         = FirebaseSender()
-        self._ts         = ThingSpeakSender()
-        self._last_sent  = ""
-        self._last_time  = 0.0
+        self._fb        = FirebaseSender()
+        self._ts_sender = ThingSpeakSender()
+        self._queue: queue.Queue = queue.Queue(maxsize=10)
+        self._last_sent = ""
+        self._last_time = 0.0
 
+        # Background worker thread
+        self._worker = threading.Thread(target=self._drain, daemon=True)
+        self._worker.start()
+
+    # ── Called from main loop (non-blocking) ────────────────────────
     def send_if_changed(self, status: str, min_interval: float = 1.0):
         now = time.time()
         if status == self._last_sent and (now - self._last_time) < min_interval:
             return
-        payload = {"status": status, "timestamp": _timestamp(), "session": SESSION_ID}
-        logger.info(f"IoT → {json.dumps(payload)}")
-        self._fb.send(status)
-        self._ts.send(status)
         self._last_sent = status
         self._last_time = now
+        payload = {"status": status, "timestamp": _timestamp(), "session": SESSION_ID}
+        try:
+            self._queue.put_nowait(payload)
+            logger.debug(f"Queued → {json.dumps(payload)}")
+        except queue.Full:
+            logger.warning("Cloud queue full — dropping update")
+
+    # ── Background thread ────────────────────────────────────────────
+    def _drain(self):
+        while True:
+            payload = self._queue.get()
+            status  = payload["status"]
+            logger.info(f"IoT → {json.dumps(payload)}")
+            self._fb.send(status)
+            self._ts_sender.send(status)
+            self._queue.task_done()
